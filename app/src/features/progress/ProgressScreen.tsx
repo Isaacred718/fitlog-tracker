@@ -4,14 +4,15 @@ import { addDays, monthDay, todayKey, weekStart, workoutDayKey } from '../../lib
 import { streakWeeks } from '../../lib/plan';
 import { navigate, planPath } from '../../lib/router';
 import { bestSet, formatDuration, formatRpe, formatWeight, sortedHistory, summarizeSets, totalSetCount, workoutRpe, workoutVolume } from '../../lib/workouts';
-import { useAppStore } from '../../store/useAppStore';
+import { useStore } from '../../flux/hooks';
+import { workoutsStore } from '../../flux/stores';
 
 function compact(value: number) {
   return value >= 10000 ? `${Math.round(value / 1000)}k` : value >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(value);
 }
 
 export function ProgressScreen() {
-  const workouts = useAppStore((state) => state.workouts);
+  const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
   const today = todayKey();
   const history = useMemo(() => sortedHistory(workouts), [workouts]);
 

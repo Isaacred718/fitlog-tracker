@@ -5,7 +5,9 @@ import { exerciseOptions } from '../../data/exercises';
 import { WEEKDAY_NAMES, WEEK_ORDER } from '../../lib/dates';
 import { navigate } from '../../lib/router';
 import { bestSet, formatWeight, totalSetCount } from '../../lib/workouts';
-import { useAppStore } from '../../store/useAppStore';
+import { createTemplate } from '../../flux/actions';
+import { useStore } from '../../flux/hooks';
+import { templatesStore, weekPlanStore, workoutsStore } from '../../flux/stores';
 import { TemplateEditor } from './TemplateEditor';
 
 function Segments({ sub }: { sub: 'exercises' | 'templates' }) {
@@ -18,7 +20,7 @@ function Segments({ sub }: { sub: 'exercises' | 'templates' }) {
 }
 
 function Exercises() {
-  const workouts = useAppStore((state) => state.workouts);
+  const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState('All');
   const muscles = useMemo(() => ['All', ...new Set(exerciseOptions.map((item) => item.muscle))], []);
@@ -54,9 +56,8 @@ function Exercises() {
 }
 
 function Templates() {
-  const templates = useAppStore((state) => state.templates);
-  const weekPlan = useAppStore((state) => state.weekPlan);
-  const createTemplate = useAppStore((state) => state.createTemplate);
+  const templates = useStore(templatesStore, (store) => store.getTemplates());
+  const weekPlan = useStore(weekPlanStore, (store) => store.getWeekPlan());
   return (
     <>
       <ul className="template-cards">

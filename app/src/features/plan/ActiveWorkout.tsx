@@ -8,20 +8,16 @@ import {
 } from '../../lib/workouts';
 import { exerciseOptions } from '../../data/exercises';
 import { VideoGuideLink } from '../../components/VideoGuide';
-import { useAppStore } from '../../store/useAppStore';
+import {
+  addExercise, addSet, completeSet, discardWorkout, removeExercise, removeSet, setFocus, uncompleteSet,
+} from '../../flux/actions';
+import { useStore } from '../../flux/hooks';
+import { uiStore, workoutsStore } from '../../flux/stores';
 import type { Workout } from '../../types/domain';
 
 export function ActiveWorkout({ workout, dayKey, onFinish }: { workout: Workout; dayKey: string; onFinish: () => void }) {
-  const workouts = useAppStore((state) => state.workouts);
-  const focus = useAppStore((state) => state.focus);
-  const setFocus = useAppStore((state) => state.setFocus);
-  const completeSet = useAppStore((state) => state.completeSet);
-  const uncompleteSet = useAppStore((state) => state.uncompleteSet);
-  const addSet = useAppStore((state) => state.addSet);
-  const removeSet = useAppStore((state) => state.removeSet);
-  const removeExercise = useAppStore((state) => state.removeExercise);
-  const addExercise = useAppStore((state) => state.addExercise);
-  const discardWorkout = useAppStore((state) => state.discardWorkout);
+  const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
+  const focus = useStore(uiStore, (store) => store.getFocus());
   const now = useNow();
   const pointer = isValidPointer(workout, focus) ? focus : nextIncomplete(workout);
   const cards = useRef<(HTMLElement | null)[]>([]);

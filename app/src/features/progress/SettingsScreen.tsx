@@ -1,20 +1,21 @@
 import { useRef } from 'react';
 import { Icon } from '../../components/Icon';
 import { WEEKDAY_NAMES, WEEK_ORDER } from '../../lib/dates';
-import { useAppStore } from '../../store/useAppStore';
+import { importBackup, setWeekday, showToast } from '../../flux/actions';
+import { useStore } from '../../flux/hooks';
+import { templatesStore, weekPlanStore, workoutsStore } from '../../flux/stores';
 
 export function SettingsScreen() {
-  const templates = useAppStore((state) => state.templates);
-  const weekPlan = useAppStore((state) => state.weekPlan);
-  const setWeekday = useAppStore((state) => state.setWeekday);
-  const workouts = useAppStore((state) => state.workouts);
-  const showToast = useAppStore((state) => state.showToast);
-  const importBackup = useAppStore((state) => state.importBackup);
+  const templates = useStore(templatesStore, (store) => store.getTemplates());
+  const weekPlan = useStore(weekPlanStore, (store) => store.getWeekPlan());
+  const planOverrides = useStore(weekPlanStore, (store) => store.getPlanOverrides());
+  const planStart = useStore(weekPlanStore, (store) => store.getPlanStart());
+  const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
+  const activeWorkout = useStore(workoutsStore, (store) => store.getActiveWorkout());
   const fileInput = useRef<HTMLInputElement>(null);
 
   const exportData = () => {
-    const { workouts: w, templates: t, weekPlan: p, planOverrides, planStart, activeWorkout } = useAppStore.getState();
-    const blob = new Blob([JSON.stringify({ app: 'Dadbod Fitness', exportedAt: new Date().toISOString(), workouts: w, templates: t, weekPlan: p, planOverrides, planStart, activeWorkout }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'Dadbod Fitness', exportedAt: new Date().toISOString(), workouts, templates, weekPlan, planOverrides, planStart, activeWorkout }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = Object.assign(document.createElement('a'), { href: url, download: `dadbod-fitness-${new Date().toISOString().slice(0, 10)}.json` });
     link.click();

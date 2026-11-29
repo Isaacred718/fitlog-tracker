@@ -1,20 +1,21 @@
 import { useEffect } from 'react';
-import { useAppStore } from '../store/useAppStore';
+import { dismissToast, undoToast } from '../flux/actions';
+import { useStore } from '../flux/hooks';
+import { uiStore } from '../flux/stores';
 
 /** Bottom toast with Undo, so deleting is never instant or irreversible. */
 export function Toast() {
-  const toast = useAppStore((state) => state.toast);
-  const dismiss = useAppStore((state) => state.dismissToast);
+  const toast = useStore(uiStore, (store) => store.getToast());
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(dismiss, toast.undo ? 6000 : 3500);
+    const id = window.setTimeout(dismissToast, toast.undo ? 6000 : 3500);
     return () => window.clearTimeout(id);
-  }, [toast, dismiss]);
+  }, [toast]);
   if (!toast) return null;
   return (
     <div className="toast glass" role="status" aria-live="polite" key={toast.id}>
       <span>{toast.message}</span>
-      {toast.undo && <button type="button" className="toast-undo" onClick={() => { toast.undo?.(); dismiss(); }}>Undo</button>}
+      {toast.undo && <button type="button" className="toast-undo" onClick={() => undoToast(toast)}>Undo</button>}
     </div>
   );
 }

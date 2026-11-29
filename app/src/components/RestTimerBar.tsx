@@ -1,15 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useNow } from '../lib/hooks';
 import { formatDuration } from '../lib/workouts';
-import { useAppStore } from '../store/useAppStore';
+import { addRest, showToast, skipRest } from '../flux/actions';
+import { useStore } from '../flux/hooks';
+import { restStore } from '../flux/stores';
 
 /** Inline glass rest timer. The log stays visible; it buzzes at zero and clears itself. */
 export function RestTimerBar({ nextLabel }: { nextLabel: string | null }) {
-  const restEndsAt = useAppStore((state) => state.restEndsAt);
-  const restDuration = useAppStore((state) => state.restDuration);
-  const addRest = useAppStore((state) => state.addRest);
-  const skipRest = useAppStore((state) => state.skipRest);
-  const showToast = useAppStore((state) => state.showToast);
+  const restEndsAt = useStore(restStore, (store) => store.getRestEndsAt());
+  const restDuration = useStore(restStore, (store) => store.getRestDuration());
   const now = useNow(restEndsAt !== null, 250);
   const fired = useRef<number | null>(null);
   const remaining = restEndsAt === null ? 0 : restEndsAt - now;
@@ -23,7 +22,7 @@ export function RestTimerBar({ nextLabel }: { nextLabel: string | null }) {
       showToast(nextLabel ? `Rest's up. ${nextLabel}` : "Rest's up");
     }
     skipRest();
-  }, [remaining, restEndsAt, skipRest, showToast, nextLabel]);
+  }, [remaining, restEndsAt, nextLabel]);
 
   if (restEndsAt === null) return null;
   const progress = restDuration > 0 ? Math.min(1, Math.max(0, remaining / (restDuration * 1000))) : 0;

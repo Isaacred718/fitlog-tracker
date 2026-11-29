@@ -3,17 +3,15 @@ import { ExercisePicker } from '../../components/ExercisePicker';
 import { Icon } from '../../components/Icon';
 import { Stepper } from '../../components/Stepper';
 import { navigate, planPath } from '../../lib/router';
-import { useAppStore } from '../../store/useAppStore';
+import {
+  addTemplateExercise, deleteTemplate, removeTemplateExercise, renameTemplate, startWorkout, updateTemplateExercise,
+} from '../../flux/actions';
+import { useStore } from '../../flux/hooks';
+import { templatesStore, workoutsStore } from '../../flux/stores';
 
 export function TemplateEditor({ templateId }: { templateId: string }) {
-  const template = useAppStore((state) => state.templates.find((item) => item.id === templateId));
-  const active = useAppStore((state) => state.activeWorkout);
-  const renameTemplate = useAppStore((state) => state.renameTemplate);
-  const deleteTemplate = useAppStore((state) => state.deleteTemplate);
-  const addTemplateExercise = useAppStore((state) => state.addTemplateExercise);
-  const removeTemplateExercise = useAppStore((state) => state.removeTemplateExercise);
-  const updateTemplateExercise = useAppStore((state) => state.updateTemplateExercise);
-  const startWorkout = useAppStore((state) => state.startWorkout);
+  const template = useStore(templatesStore, (store) => store.getTemplate(templateId));
+  const active = useStore(workoutsStore, (store) => store.getActiveWorkout());
   const [picking, setPicking] = useState(false);
 
   const header = (

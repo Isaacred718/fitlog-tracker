@@ -4,7 +4,9 @@ import { RestTimerBar } from '../../components/RestTimerBar';
 import { Stepper } from '../../components/Stepper';
 import { useChromeHeight } from '../../lib/hooks';
 import { formatWeight, isValidPointer, lastPerformance, nextIncomplete, summarizeSets, type SetPointer } from '../../lib/workouts';
-import { useAppStore } from '../../store/useAppStore';
+import { completeSet, repeatLastSet, setRpe, uncompleteSet, updateSet } from '../../flux/actions';
+import { useStore } from '../../flux/hooks';
+import { uiStore, workoutsStore } from '../../flux/stores';
 import type { Workout } from '../../types/domain';
 
 const CHIPS = [-5, 2.5, 5, 10];
@@ -24,13 +26,8 @@ export function pointerLabel(workout: Workout, pointer: SetPointer | null): stri
  * reps stepper and a big Done. The list above stays readable and scrollable.
  */
 export function SetDock({ workout, onFinish }: { workout: Workout; onFinish: () => void }) {
-  const focus = useAppStore((state) => state.focus);
-  const workouts = useAppStore((state) => state.workouts);
-  const updateSet = useAppStore((state) => state.updateSet);
-  const setRpe = useAppStore((state) => state.setRpe);
-  const completeSet = useAppStore((state) => state.completeSet);
-  const uncompleteSet = useAppStore((state) => state.uncompleteSet);
-  const repeatLastSet = useAppStore((state) => state.repeatLastSet);
+  const focus = useStore(uiStore, (store) => store.getFocus());
+  const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
   const [collapsed, setCollapsed] = useState(false);
   const ref = useChromeHeight<HTMLDivElement>('--dock-h');
 

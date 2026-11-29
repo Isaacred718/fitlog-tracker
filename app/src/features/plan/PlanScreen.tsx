@@ -12,7 +12,9 @@ import {
   workoutPRs, workoutVolume,
   averageRpe, formatRpe, ratedSetCount, workoutRpe,
 } from '../../lib/workouts';
-import { useAppStore } from '../../store/useAppStore';
+import { addExercise, finishWorkout, moveSession, skipDay, startWorkout } from '../../flux/actions';
+import { useStore } from '../../flux/hooks';
+import { templatesStore, uiStore, weekPlanStore, workoutsStore } from '../../flux/stores';
 import type { Template, Workout } from '../../types/domain';
 import { ActiveWorkout } from './ActiveWorkout';
 import { SetDock } from './SetDock';
@@ -93,18 +95,13 @@ function SessionSummary({ workout, workouts, highlight }: { workout: Workout; wo
 }
 
 export function PlanScreen({ day, sheet }: { day?: string; sheet?: 'add' }) {
-  const workouts = useAppStore((state) => state.workouts);
-  const templates = useAppStore((state) => state.templates);
-  const weekPlan = useAppStore((state) => state.weekPlan);
-  const overrides = useAppStore((state) => state.planOverrides);
-  const planStart = useAppStore((state) => state.planStart);
-  const active = useAppStore((state) => state.activeWorkout);
-  const lastFinishedId = useAppStore((state) => state.lastFinishedId);
-  const startWorkout = useAppStore((state) => state.startWorkout);
-  const finishWorkout = useAppStore((state) => state.finishWorkout);
-  const addExercise = useAppStore((state) => state.addExercise);
-  const moveSession = useAppStore((state) => state.moveSession);
-  const skipDay = useAppStore((state) => state.skipDay);
+  const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
+  const templates = useStore(templatesStore, (store) => store.getTemplates());
+  const weekPlan = useStore(weekPlanStore, (store) => store.getWeekPlan());
+  const overrides = useStore(weekPlanStore, (store) => store.getPlanOverrides());
+  const planStart = useStore(weekPlanStore, (store) => store.getPlanStart());
+  const active = useStore(workoutsStore, (store) => store.getActiveWorkout());
+  const lastFinishedId = useStore(uiStore, (store) => store.getLastFinishedId());
 
   const today = todayKey();
   const activeDay = active ? workoutDayKey(active) : null;
