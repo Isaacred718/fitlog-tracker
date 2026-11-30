@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lift-tracker-v12';
+const CACHE_NAME = 'lift-tracker-v13';
 const ASSETS = ['./index.html', './manifest.json', './auth.html'];
 
 // Domains that should never be cached (auth, APIs, external resources)
