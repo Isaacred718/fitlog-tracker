@@ -7,8 +7,8 @@ import { createId, prefillExercise, type SetPointer } from '../lib/workouts';
 import { convertLegacyState } from '../lib/legacy';
 import { fromKey, isDayKey, todayKey, workoutDayKey } from '../lib/dates';
 import type { WeekPlan, Workout } from '../types/domain';
-import { exerciseOptions, type ExerciseOption } from '../data/exercises';
-import type { BackupData, ExerciseRef, SetField, TemplateField, Toast, UndoAction } from './actionTypes';
+import { exerciseOptions, normalizeCustomExercises, type ExerciseOption } from '../data/exercises';
+import type { ExerciseRef, SetField, TemplateField, Toast, UndoAction } from './actionTypes';
 import { appDispatcher } from './dispatcher';
 import { exercisesStore, restStore, templatesStore, uiStore, weekPlanStore, workoutsStore } from './stores';
 
@@ -59,10 +59,17 @@ export function addExercise(exercise: ExerciseRef): void {
 const normalizeExerciseName = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
 const slugify = (name: string) => name.trim().toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-exercise';
 
+/** An exercise already in the catalog or the custom library, matched by name. */
+export function findExerciseByName(name: string): ExerciseOption | undefined {
+  const normalized = normalizeExerciseName(name);
+  if (!normalized) return undefined;
+  return [...exerciseOptionsForLookup(), ...exercisesStore.getExercises()]
+    .find((item) => normalizeExerciseName(item.name) === normalized);
+}
+
 export function createCustomExercise(exercise: Omit<ExerciseOption, 'id' | 'custom'>): ExerciseOption | null {
   const name = exercise.name.trim();
-  const existing = [...exerciseOptionsForLookup(), ...exercisesStore.getExercises()]
-    .find((item) => normalizeExerciseName(item.name) === normalizeExerciseName(name));
+  const existing = findExerciseByName(name);
   if (existing) return existing;
   const created: ExerciseOption = { ...exercise, name, id: `${slugify(name)}-${crypto.randomUUID().slice(0, 6)}`, custom: true };
   appDispatcher.dispatch({ type: 'custom-exercise-created', exercise: created });
@@ -276,7 +283,7 @@ export function importBackup(data: unknown): boolean {
       planStart: typeof source.planStart === 'string' && isDayKey(source.planStart)
         ? source.planStart
         : converted.workouts.length ? converted.workouts.map((workout) => workoutDayKey(workout)).sort()[0] : todayKey(),
-      customExercises: Array.isArray(source.customExercises) ? source.customExercises as BackupData['customExercises'] : [],
+      customExercises: normalizeCustomExercises(source.customExercises),
     },
   });
   return true;

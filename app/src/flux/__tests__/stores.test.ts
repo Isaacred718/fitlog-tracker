@@ -217,4 +217,42 @@ describe('storage compatibility', () => {
     expect(stores.exercisesStore.getExercises()).toHaveLength(1);
     expect(stores.exercisesStore.getExercises()[0].name).toBe('Good Morning');
   });
+
+  it('keeps a custom exercise across a reload', async () => {
+    const first = await boot();
+    const created = first.actions.createCustomExercise({ name: 'Zercher Squat', muscle: 'Legs', defaultSets: 4, defaultReps: 6, defaultRest: 120, source: 'manual' });
+    const second = await boot({ [STORE_KEY]: first.map.get(STORE_KEY)! });
+    expect(second.stores.exercisesStore.getExercises()).toEqual([created]);
+  });
+
+  it('loads an older save that predates custom exercises', async () => {
+    const old = JSON.stringify({ state: { workouts: state.workouts, activeWorkout: null, templates: state.templates, weekPlan: state.weekPlan, planOverrides: state.planOverrides, planStart: state.planStart, restEndsAt: null, restDuration: 0 }, version: 0 });
+    const { stores } = await boot({ [STORE_KEY]: old });
+    expect(stores.exercisesStore.getExercises()).toEqual([]);
+    expect(stores.workoutsStore.getWorkouts()).toEqual(state.workouts);
+    expect(stores.templatesStore.getTemplates()).toEqual(state.templates);
+  });
+
+  it('drops a damaged custom exercise from a saved state', async () => {
+    const damaged = JSON.stringify({ state: { ...state, customExercises: [{ id: 'keep', name: 'Good Morning', muscle: 'Back' }, { id: 'no-name' }, { name: 'no-id' }, null] }, version: 0 });
+    const { stores } = await boot({ [STORE_KEY]: damaged });
+    expect(stores.exercisesStore.getExercises()).toEqual([{ id: 'keep', name: 'Good Morning', muscle: 'Back', custom: true }]);
+  });
+
+  it('repairs malformed custom exercises in a backup', async () => {
+    const { actions, stores } = await boot();
+    expect(actions.importBackup({ workouts: [], templates: [], customExercises: [{ id: 'no-name' }, { id: 'bad', name: 42 }, null, { id: 'leg-press', name: 'Leg Press', muscle: 'Legs', custom: false }] })).toBe(true);
+    expect(stores.exercisesStore.getExercises()).toEqual([{ id: 'leg-press', name: 'Leg Press', muscle: 'Legs', custom: true }]);
+  });
+
+  it('finds an exercise by name instead of creating a second copy', async () => {
+    const { actions, stores } = await boot();
+    const created = actions.createCustomExercise({ name: 'Zercher Squat', muscle: 'Legs', source: 'manual' });
+    expect(actions.findExerciseByName('  zercher   squat ')).toBe(created);
+    expect(actions.createCustomExercise({ name: 'Zercher Squat', muscle: 'Core', source: 'manual' })).toBe(created);
+    const builtIn = actions.findExerciseByName('Barbell Bench Press');
+    expect(builtIn?.custom).toBeUndefined();
+    expect(actions.createCustomExercise({ name: 'barbell bench press', muscle: 'Chest', source: 'manual' })).toBe(builtIn);
+    expect(stores.exercisesStore.getExercises()).toHaveLength(1);
+  });
 });

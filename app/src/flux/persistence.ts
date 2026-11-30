@@ -1,4 +1,5 @@
 import { defaultTemplates } from '../data/templates';
+import { normalizeCustomExercises } from '../data/exercises';
 import { defaultWeekPlan } from '../lib/plan';
 import { migrateLegacyStorage, STORE_KEY } from '../lib/legacy';
 import { todayKey, workoutDayKey } from '../lib/dates';
@@ -43,7 +44,7 @@ function merge(saved: Partial<AppState>): AppState {
     planStart: saved.planStart ?? earliestDay(saved.workouts) ?? current.planStart,
     restEndsAt: state.restEndsAt,
     restDuration: state.restDuration,
-    customExercises: saved.customExercises ?? [],
+    customExercises: normalizeCustomExercises(saved.customExercises),
   };
 }
 

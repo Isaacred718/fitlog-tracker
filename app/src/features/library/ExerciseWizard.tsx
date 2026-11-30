@@ -3,14 +3,16 @@ import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
 import { Stepper } from '../../components/Stepper';
 import type { ExerciseOption } from '../../data/exercises';
-import { createCustomExercise, showToast } from '../../flux/actions';
+import { createCustomExercise, findExerciseByName, showToast } from '../../flux/actions';
 import { loadAiConfig } from '../../lib/aiConfig';
+import { EQUIPMENT_OPTIONS, equipmentChip } from '../../lib/equipment';
 import { dbEntryToDraft, loadExerciseDb, rankMatches, type DbEntry } from '../../lib/exerciseDb';
 import { lookupExerciseWithLLM } from '../../lib/llm';
 import { VideoGuideLink } from '../../components/VideoGuide';
 
 const muscles = ['Chest', 'Shoulders', 'Triceps', 'Back', 'Biceps', 'Legs', 'Core', 'Other'];
-const equipment = ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Bands', 'Other'];
+/** The wizard's screens: search, name and muscle, equipment and level, defaults, review. */
+const STEP_COUNT = 5;
 const categories = ['strength', 'cardio', 'stretching', 'plyometrics', 'other'] as const;
 const levels = ['beginner', 'intermediate', 'expert'] as const;
 type Draft = Omit<ExerciseOption, 'id' | 'custom'>;
@@ -36,10 +38,10 @@ export function ExerciseWizard({ initialName = '', onClose, onCreated }: { initi
     finally { setBusy(false); }
   };
   const choose = (entry: DbEntry) => { update(dbEntryToDraft(entry)); setStep(1); };
-  const askAi = async (refine = false) => {
+  const askAi = async (name: string, refine = false) => {
     if (!ai) return;
     setBusy(true); setNotice('');
-    const result = await lookupExerciseWithLLM(draft.name || query, ai);
+    const result = await lookupExerciseWithLLM(name.trim() || query.trim(), ai);
     if (result.ok) update({ ...result.draft, ...(refine ? { muscle: draft.muscle, equipment: draft.equipment, source: 'db+llm' } : {}) });
     else setNotice(result.message);
     if (result.ok) setStep(1);
@@ -47,9 +49,10 @@ export function ExerciseWizard({ initialName = '', onClose, onCreated }: { initi
   };
   const canContinue = step === 0 ? Boolean(query.trim()) : Boolean(draft.name.trim() && draft.muscle);
   const finish = () => {
+    const existing = findExerciseByName(draft.name);
     const created = createCustomExercise({ ...draft, name: draft.name.trim(), secondaryMuscles: draft.secondaryMuscles ?? [], instructions: (draft.instructions ?? []).map((line) => line.trim()).filter(Boolean) });
     if (!created) return;
-    showToast(`${created.name} added to your library`);
+    showToast(existing ? `${created.name} is already in your library` : `${created.name} added to your library`);
     onCreated?.(created);
     onClose();
   };
@@ -57,14 +60,14 @@ export function ExerciseWizard({ initialName = '', onClose, onCreated }: { initi
     ['Muscle', draft.muscle], ['Secondary', draft.secondaryMuscles?.join(', ') || 'None'], ['Equipment', draft.equipment || 'None'], ['Category', draft.category], ['Level', draft.level], ['Defaults', `${draft.defaultSets} sets · ${draft.defaultReps} reps · ${draft.defaultRest}s rest`],
   ], [draft]);
   return <Sheet title="Create exercise" onClose={onClose}>
-    <div className="wizard-progress" aria-label={`Step ${Math.min(step + 1, 4)} of 4`}><span>Step {Math.min(step + 1, 4)} of 4</span><div><i style={{ width: `${((Math.min(step, 3) + 1) / 4) * 100}%` }} /></div></div>
+    <div className="wizard-progress" aria-label={`Step ${step + 1} of ${STEP_COUNT}`}><span>Step {step + 1} of {STEP_COUNT}</span><div><i style={{ width: `${((step + 1) / STEP_COUNT) * 100}%` }} /></div></div>
     {step === 0 && <>
       <label className="field"><span>What exercise are you looking for?</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="e.g. Zercher Squat" /></label>
       <button type="button" className="cta cta-compact" disabled={!query.trim() || busy} onClick={() => void search()}>{busy ? 'Looking up…' : 'Look up'}</button>
       {notice && <p className="wizard-notice">{notice}</p>}
       {matches.length > 0 && <ul className="pick-list">{matches.map((entry) => <li key={`${entry.id}-${entry.name}`}><button type="button" className="pick-item" onClick={() => choose(entry)}><span><strong>{entry.name}</strong><small>{entry.primaryMuscles?.[0] ?? 'Other'} · {entry.equipment || 'No equipment'}</small></span><Icon name="chevronRight" /></button></li>)}</ul>}
       <button type="button" className="ghost-btn wide" onClick={() => { update({ name: query.trim() }); setStep(1); }}>Use none of these — build it from my answers</button>
-      {ai && <button type="button" className="glass-btn wide" disabled={!query.trim() || busy} onClick={() => { update({ name: query.trim() }); void askAi(); }}>Ask AI instead</button>}
+      {ai && <button type="button" className="glass-btn wide" disabled={!query.trim() || busy} onClick={() => { update({ name: query.trim() }); void askAi(query.trim()); }}>Ask AI instead</button>}
     </>}
     {step === 1 && <>
       <label className="field"><span>Name</span><input value={draft.name} onChange={(event) => update({ name: event.target.value })} /></label>
@@ -72,7 +75,7 @@ export function ExerciseWizard({ initialName = '', onClose, onCreated }: { initi
       <label className="field"><span>Secondary muscles</span><input value={draft.secondaryMuscles?.join(', ') ?? ''} onChange={(event) => update({ secondaryMuscles: event.target.value.split(',').map((item) => item.trim()).filter(Boolean) })} placeholder="Chest, triceps" /></label>
     </>}
     {step === 2 && <>
-      <fieldset className="wizard-fieldset"><legend>Equipment</legend><div className="chip-row wrap">{equipment.map((item) => <button type="button" className="chip" key={item} aria-pressed={draft.equipment === item} onClick={() => update({ equipment: item })}>{item}</button>)}</div></fieldset>
+      <fieldset className="wizard-fieldset"><legend>Equipment</legend><div className="chip-row wrap">{EQUIPMENT_OPTIONS.map((item) => <button type="button" className="chip" key={item} aria-pressed={equipmentChip(draft.equipment) === item} onClick={() => update({ equipment: item })}>{item}</button>)}</div></fieldset>
       <label className="field"><span>Or type equipment</span><input value={draft.equipment ?? ''} onChange={(event) => update({ equipment: event.target.value })} /></label>
       <fieldset className="wizard-fieldset"><legend>Category</legend><div className="chip-row wrap">{categories.map((item) => <button type="button" className="chip" key={item} aria-pressed={draft.category === item} onClick={() => update({ category: item })}>{item}</button>)}</div></fieldset>
       <fieldset className="wizard-fieldset"><legend>Level</legend><div className="chip-row wrap">{levels.map((item) => <button type="button" className="chip" key={item} aria-pressed={draft.level === item} onClick={() => update({ level: item })}>{item}</button>)}</div></fieldset>
@@ -85,7 +88,7 @@ export function ExerciseWizard({ initialName = '', onClose, onCreated }: { initi
       <article className="wizard-summary"><h3>{draft.name}</h3>{summary.map(([key, value]) => <p key={key}><span>{key}</span><strong>{value}</strong></p>)}<ul>{draft.instructions?.filter(Boolean).map((item) => <li key={item}>{item}</li>)}</ul></article><VideoGuideLink name={draft.name} /><button type="button" className="cta cta-xl" onClick={finish}>Create exercise</button>
     </>}
     {notice && step > 0 && <p className="wizard-notice">{notice}</p>}
-    {step > 0 && step < 4 && ai && draft.source === 'db' && <button type="button" className="glass-btn wide" disabled={busy} onClick={() => void askAi(true)}>{busy ? 'Refining…' : 'Refine with AI'}</button>}
-    {step > 0 && step < 4 && <div className="wizard-nav"><button type="button" className="ghost-btn" onClick={() => setStep((current) => current - 1)}>Back</button><button type="button" className="cta cta-compact" disabled={!canContinue} onClick={() => setStep((current) => current + 1)}>Continue</button></div>}
+    {step > 0 && step < 4 && ai && draft.source === 'db' && <button type="button" className="glass-btn wide" disabled={busy} onClick={() => void askAi(draft.name, true)}>{busy ? 'Refining…' : 'Refine with AI'}</button>}
+    {step > 0 && <div className="wizard-nav"><button type="button" className="ghost-btn" onClick={() => setStep((current) => current - 1)}>Back</button>{step < STEP_COUNT - 1 && <button type="button" className="cta cta-compact" disabled={!canContinue} onClick={() => setStep((current) => current + 1)}>Continue</button>}</div>}
   </Sheet>;
 }
