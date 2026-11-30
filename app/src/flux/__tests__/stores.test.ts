@@ -142,6 +142,7 @@ describe('storage compatibility', () => {
     planStart: '2026-11-01',
     restEndsAt: null,
     restDuration: 120,
+    customExercises: [],
   };
   const saved = JSON.stringify({ state, version: 0 });
 
@@ -193,5 +194,27 @@ describe('storage compatibility', () => {
     const { stores, map } = await boot({ [STORE_KEY]: '{oops' });
     expect(stores.workoutsStore.getWorkouts()).toEqual([]);
     expect(map.get(STORE_KEY)).toBe('{oops');
+  });
+
+  it('creates, persists, deletes, and restores a custom exercise', async () => {
+    const { actions, stores, map } = await boot();
+    const created = actions.createCustomExercise({ name: 'Zercher Squat', muscle: 'Legs', defaultSets: 4, defaultReps: 6, defaultRest: 120, source: 'manual' });
+    expect(created?.custom).toBe(true);
+    expect(stores.exercisesStore.getExercises()).toHaveLength(1);
+    expect(JSON.parse(map.get(STORE_KEY)!).state.customExercises[0].name).toBe('Zercher Squat');
+    actions.createCustomExercise({ name: ' zercher   squat ', muscle: 'Legs', source: 'manual' });
+    expect(stores.exercisesStore.getExercises()).toHaveLength(1);
+    actions.deleteCustomExercise(created!.id);
+    expect(stores.exercisesStore.getExercises()).toHaveLength(0);
+    actions.undoToast(stores.uiStore.getToast()!);
+    expect(stores.exercisesStore.getExercises()[0].name).toBe('Zercher Squat');
+  });
+
+  it('replaces custom exercises when importing a backup', async () => {
+    const { actions, stores } = await boot();
+    const exercise = actions.createCustomExercise({ name: 'Good Morning', muscle: 'Back', source: 'manual' });
+    expect(actions.importBackup({ workouts: [], templates: [], customExercises: [{ ...exercise!, custom: true }] })).toBe(true);
+    expect(stores.exercisesStore.getExercises()).toHaveLength(1);
+    expect(stores.exercisesStore.getExercises()[0].name).toBe('Good Morning');
   });
 });

@@ -7,9 +7,10 @@ import { createId, prefillExercise, type SetPointer } from '../lib/workouts';
 import { convertLegacyState } from '../lib/legacy';
 import { fromKey, isDayKey, todayKey, workoutDayKey } from '../lib/dates';
 import type { WeekPlan, Workout } from '../types/domain';
-import type { ExerciseRef, SetField, TemplateField, Toast, UndoAction } from './actionTypes';
+import { exerciseOptions, type ExerciseOption } from '../data/exercises';
+import type { BackupData, ExerciseRef, SetField, TemplateField, Toast, UndoAction } from './actionTypes';
 import { appDispatcher } from './dispatcher';
-import { restStore, templatesStore, uiStore, weekPlanStore, workoutsStore } from './stores';
+import { exercisesStore, restStore, templatesStore, uiStore, weekPlanStore, workoutsStore } from './stores';
 
 let toastId = 0;
 const makeToast = (message: string, undo?: UndoAction): Toast => ({ id: ++toastId, message, undo });
@@ -53,6 +54,34 @@ export function finishWorkout(): void {
 
 export function addExercise(exercise: ExerciseRef): void {
   appDispatcher.dispatch({ type: 'exercise-added', exercise });
+}
+
+const normalizeExerciseName = (name: string) => name.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
+const slugify = (name: string) => name.trim().toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom-exercise';
+
+export function createCustomExercise(exercise: Omit<ExerciseOption, 'id' | 'custom'>): ExerciseOption | null {
+  const name = exercise.name.trim();
+  const existing = [...exerciseOptionsForLookup(), ...exercisesStore.getExercises()]
+    .find((item) => normalizeExerciseName(item.name) === normalizeExerciseName(name));
+  if (existing) return existing;
+  const created: ExerciseOption = { ...exercise, name, id: `${slugify(name)}-${crypto.randomUUID().slice(0, 6)}`, custom: true };
+  appDispatcher.dispatch({ type: 'custom-exercise-created', exercise: created });
+  return created;
+}
+
+function exerciseOptionsForLookup(): ExerciseOption[] {
+  return exerciseOptions;
+}
+
+export function deleteCustomExercise(exerciseId: string): void {
+  const index = exercisesStore.getExercises().findIndex((item) => item.id === exerciseId);
+  const exercise = index >= 0 ? exercisesStore.getExercises()[index] : undefined;
+  if (!exercise) return;
+  appDispatcher.dispatch({
+    type: 'custom-exercise-deleted',
+    exerciseId,
+    toast: makeToast(`${exercise.name} deleted`, { type: 'custom-exercise-restored', index, exercise: structuredClone(exercise) }),
+  });
 }
 
 export function removeExercise(exerciseIndex: number): void {
@@ -247,6 +276,7 @@ export function importBackup(data: unknown): boolean {
       planStart: typeof source.planStart === 'string' && isDayKey(source.planStart)
         ? source.planStart
         : converted.workouts.length ? converted.workouts.map((workout) => workoutDayKey(workout)).sort()[0] : todayKey(),
+      customExercises: Array.isArray(source.customExercises) ? source.customExercises as BackupData['customExercises'] : [],
     },
   });
   return true;

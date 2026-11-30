@@ -1,7 +1,7 @@
 import { STORE_KEY } from '../lib/legacy';
 import { appDispatcher } from './dispatcher';
 import { serializeState } from './persistence';
-import { restStore, templatesStore, uiStore, weekPlanStore, workoutsStore } from './stores';
+import { exercisesStore, restStore, templatesStore, uiStore, weekPlanStore, workoutsStore } from './stores';
 
 /**
  * Write the data stores to localStorage. uiStore is subscribed too, so the
@@ -14,7 +14,7 @@ import { restStore, templatesStore, uiStore, weekPlanStore, workoutsStore } from
 export function startPersistence(storage: Pick<Storage, 'setItem'>): () => void {
   let changed = false;
   const mark = () => { changed = true; };
-  const stops = [workoutsStore, templatesStore, weekPlanStore, restStore, uiStore].map((store) => store.subscribe(mark));
+  const stops = [workoutsStore, templatesStore, weekPlanStore, restStore, uiStore, exercisesStore].map((store) => store.subscribe(mark));
   stops.push(appDispatcher.onAfterDispatch(() => {
     if (!changed) return;
     changed = false;
@@ -27,6 +27,7 @@ export function startPersistence(storage: Pick<Storage, 'setItem'>): () => void 
       planStart: weekPlanStore.getPlanStart(),
       restEndsAt: restStore.getRestEndsAt(),
       restDuration: restStore.getRestDuration(),
+      customExercises: exercisesStore.getExercises(),
     }));
   }));
   return () => stops.forEach((stop) => stop());

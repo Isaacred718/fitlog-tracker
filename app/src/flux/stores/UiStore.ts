@@ -59,6 +59,7 @@ function reduce(state: State, action: Action): State {
     case 'day-skipped':
     case 'template-deleted':
     case 'template-exercise-removed':
+    case 'custom-exercise-deleted':
     case 'toast-shown':
       return enqueue(state, action.toast);
     case 'toast-dismissed':

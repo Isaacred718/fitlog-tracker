@@ -68,4 +68,5 @@ export interface AppState {
   restEndsAt: number | null;
   /** Total length of the current rest in seconds, for the progress bar. */
   restDuration: number;
+  customExercises: import('../data/exercises').ExerciseOption[];
 }

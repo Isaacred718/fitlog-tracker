@@ -1,7 +1,8 @@
 import type { SetPointer } from '../lib/workouts';
 import type { Template, WeekPlan, Workout, WorkoutExercise, WorkoutSet } from '../types/domain';
+import type { ExerciseOption } from '../data/exercises';
 
-export type ExerciseRef = { id: string; name: string; muscle: string };
+export type ExerciseRef = ExerciseOption;
 export type SetField = 'actualReps' | 'actualWeight';
 export type TemplateField = 'sets' | 'reps' | 'weight' | 'rest';
 
@@ -16,7 +17,8 @@ export type UndoAction =
   | { type: 'set-restored'; workoutId: string; exerciseIndex: number; setIndex: number; set: WorkoutSet }
   | { type: 'day-skip-undone'; dayKey: string; hadOverride: boolean; previous: string | null }
   | { type: 'template-restored'; index: number; template: Template; planDays: number[]; overrideDays: string[] }
-  | { type: 'template-exercise-restored'; templateId: string; exerciseIndex: number; exercise: WorkoutExercise };
+  | { type: 'template-exercise-restored'; templateId: string; exerciseIndex: number; exercise: WorkoutExercise }
+  | { type: 'custom-exercise-restored'; index: number; exercise: ExerciseOption };
 
 export interface Toast { id: number; message: string; undo?: UndoAction }
 
@@ -27,6 +29,7 @@ export interface BackupData {
   weekPlan: WeekPlan;
   planOverrides: Record<string, string | null>;
   planStart: string;
+  customExercises: ExerciseOption[];
 }
 
 export type Action =
@@ -55,6 +58,8 @@ export type Action =
   | { type: 'template-exercise-added'; templateId: string; exercise: ExerciseRef }
   | { type: 'template-exercise-removed'; templateId: string; exerciseIndex: number; toast: Toast }
   | { type: 'template-exercise-edited'; templateId: string; exerciseIndex: number; field: TemplateField; value: number }
+  | { type: 'custom-exercise-created'; exercise: ExerciseOption }
+  | { type: 'custom-exercise-deleted'; exerciseId: string; toast: Toast }
   | { type: 'toast-shown'; toast: Toast }
   | { type: 'toast-dismissed' }
   | { type: 'backup-imported'; backup: BackupData };

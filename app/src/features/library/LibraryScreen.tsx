@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { VideoGuideIconButton } from '../../components/VideoGuide';
-import { exerciseOptions } from '../../data/exercises';
+import { allExercises } from '../../data/exercises';
 import { WEEKDAY_NAMES, WEEK_ORDER } from '../../lib/dates';
 import { navigate } from '../../lib/router';
 import { bestSet, formatWeight, totalSetCount } from '../../lib/workouts';
-import { createTemplate } from '../../flux/actions';
+import { createTemplate, deleteCustomExercise } from '../../flux/actions';
 import { useStore } from '../../flux/hooks';
-import { templatesStore, weekPlanStore, workoutsStore } from '../../flux/stores';
+import { exercisesStore, templatesStore, weekPlanStore, workoutsStore } from '../../flux/stores';
+import { ExerciseWizard } from './ExerciseWizard';
 import { TemplateEditor } from './TemplateEditor';
 
 function Segments({ sub }: { sub: 'exercises' | 'templates' }) {
@@ -21,10 +22,13 @@ function Segments({ sub }: { sub: 'exercises' | 'templates' }) {
 
 function Exercises() {
   const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
+  const custom = useStore(exercisesStore, (store) => store.getExercises());
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState('All');
-  const muscles = useMemo(() => ['All', ...new Set(exerciseOptions.map((item) => item.muscle))], []);
-  const results = exerciseOptions.filter((item) =>
+  const [creating, setCreating] = useState(false);
+  const options = allExercises(custom);
+  const muscles = useMemo(() => ['All', ...new Set(options.map((item) => item.muscle))], [options]);
+  const results = options.filter((item) =>
     (muscle === 'All' || item.muscle === muscle) && item.name.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <>
@@ -41,16 +45,18 @@ function Exercises() {
           const best = bestSet(workouts, item.id);
           return (
             <li key={item.id} className="catalog-item">
-              <span><strong>{item.name}</strong><small>{item.muscle}</small></span>
+                <span><strong>{item.name} {item.custom && <em className="custom-badge">Custom</em>}</strong><small>{item.muscle}</small></span>
               <span className="catalog-right">
                 {best && best.weight > 0 ? <span className="catalog-best">{formatWeight(best.weight)}<small> lb best</small></span> : <span className="catalog-best is-empty">Not logged yet</span>}
-                <VideoGuideIconButton name={item.name} />
+                <span className="catalog-actions"><VideoGuideIconButton name={item.name} />{item.custom && <button type="button" className="icon-btn ghost-danger" aria-label={`Delete ${item.name}`} onClick={() => deleteCustomExercise(item.id)}><Icon name="trash" size={20} /></button>}</span>
               </span>
             </li>
           );
         })}
-        {!results.length && <li className="empty-line">Nothing matches “{query}”.</li>}
+        {!results.length && <li className="empty-line">Nothing matches “{query}”. <button type="button" className="ghost-btn wide" onClick={() => setCreating(true)}>Create “{query}” with the assistant</button></li>}
       </ul>
+      <button type="button" className="glass-btn wide" onClick={() => setCreating(true)}><Icon name="plus" size={22} /> Create exercise</button>
+      {creating && <ExerciseWizard initialName={query} onClose={() => setCreating(false)} />}
     </>
   );
 }

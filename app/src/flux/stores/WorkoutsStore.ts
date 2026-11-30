@@ -49,7 +49,7 @@ function reduce(state: State, action: Action): State {
         if (workout.exercises.some((item) => item.exerciseId === exercise.id)) return false;
         const planned: WorkoutExercise = {
           exerciseId: exercise.id, name: exercise.name, muscle: exercise.muscle,
-          sets: [freshSet(), freshSet(), freshSet()],
+           sets: Array.from({ length: Math.max(1, Math.min(10, exercise.defaultSets ?? 3)) }, () => freshSet(exercise.defaultReps ?? 10, 0, exercise.defaultRest ?? 90)),
         };
         workout.exercises.push(prefillExercise(planned, state.workouts));
       });

@@ -2,6 +2,18 @@ export interface ExerciseOption {
   id: string;
   name: string;
   muscle: string;
+  secondaryMuscles?: string[];
+  equipment?: string;
+  category?: 'strength' | 'cardio' | 'stretching' | 'plyometrics' | 'other';
+  level?: 'beginner' | 'intermediate' | 'expert';
+  force?: string;
+  mechanic?: string;
+  instructions?: string[];
+  defaultSets?: number;
+  defaultReps?: number;
+  defaultRest?: number;
+  custom?: boolean;
+  source?: 'db' | 'llm' | 'db+llm' | 'manual';
 }
 
 export const exerciseOptions: ExerciseOption[] = [
@@ -14,3 +26,7 @@ export const exerciseOptions: ExerciseOption[] = [
   ['leg-press', 'Leg Press', 'Legs'], ['leg-curl', 'Leg Curl', 'Legs'], ['calf-raise', 'Standing Calf Raise', 'Legs'],
   ['plank', 'Plank', 'Core'], ['cable-crunch', 'Cable Crunch', 'Core'],
 ].map(([id, name, muscle]) => ({ id, name, muscle }));
+
+export function allExercises(custom: ExerciseOption[]): ExerciseOption[] {
+  return [...exerciseOptions, ...custom];
+}

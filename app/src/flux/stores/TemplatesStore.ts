@@ -22,7 +22,9 @@ function reduce(templates: Template[], action: Action): Template[] {
       return templates.map((template) => {
         const { exercise } = action;
         if (template.id !== action.templateId || template.exercises.some((item) => item.exerciseId === exercise.id)) return template;
-        return { ...template, exercises: [...template.exercises, { exerciseId: exercise.id, name: exercise.name, muscle: exercise.muscle, sets: [freshSet(), freshSet(), freshSet()] }] };
+        const sets = exercise.defaultSets ?? 3;
+        const fresh = () => freshSet(exercise.defaultReps ?? 10, 0, exercise.defaultRest ?? 90);
+        return { ...template, exercises: [...template.exercises, { exerciseId: exercise.id, name: exercise.name, muscle: exercise.muscle, sets: Array.from({ length: Math.max(1, Math.min(10, sets)) }, fresh) }] };
       });
     case 'template-exercise-removed':
       return templates.map((template) => template.id === action.templateId

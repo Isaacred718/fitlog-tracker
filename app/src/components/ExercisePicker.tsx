@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
-import { exerciseOptions, type ExerciseOption } from '../data/exercises';
+import { allExercises, type ExerciseOption } from '../data/exercises';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
+import { useStore } from '../flux/hooks';
+import { exercisesStore } from '../flux/stores';
+import { ExerciseWizard } from '../features/library/ExerciseWizard';
 
 interface Props {
   title?: string;
@@ -14,11 +17,14 @@ interface Props {
 export function ExercisePicker({ title = 'Add exercise', exclude, onPick, onClose }: Props) {
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState('All');
-  const muscles = useMemo(() => ['All', ...new Set(exerciseOptions.map((item) => item.muscle))], []);
-  const results = exerciseOptions.filter((item) =>
+  const [creating, setCreating] = useState(false);
+  const custom = useStore(exercisesStore, (store) => store.getExercises());
+  const options = allExercises(custom);
+  const muscles = useMemo(() => ['All', ...new Set(options.map((item) => item.muscle))], [options]);
+  const results = options.filter((item) =>
     (muscle === 'All' || item.muscle === muscle) && item.name.toLowerCase().includes(query.trim().toLowerCase()));
 
-  return (
+  return <>
     <Sheet title={title} onClose={onClose}>
       <label className="search-field">
         <Icon name="search" size={20} />
@@ -43,8 +49,10 @@ export function ExercisePicker({ title = 'Add exercise', exclude, onPick, onClos
             </li>
           );
         })}
-        {!results.length && <li className="empty-line">Nothing matches “{query}”.</li>}
+        {!results.length && <li className="empty-line">Nothing matches “{query}”. <button type="button" className="ghost-btn wide" onClick={() => setCreating(true)}>Create with the assistant</button></li>}
+        {results.length > 0 && <li><button type="button" className="ghost-btn wide" onClick={() => setCreating(true)}>New exercise…</button></li>}
       </ul>
     </Sheet>
-  );
+    {creating && <ExerciseWizard initialName={query} onClose={() => setCreating(false)} onCreated={(exercise) => { onPick(exercise); onClose(); }} />}
+  </>;
 }

@@ -21,6 +21,7 @@ const defaultState = (): AppState => ({
   planStart: todayKey(),
   restEndsAt: null,
   restDuration: 0,
+  customExercises: [],
 });
 
 function earliestDay(workouts: Workout[] | undefined): string | undefined {
@@ -42,6 +43,7 @@ function merge(saved: Partial<AppState>): AppState {
     planStart: saved.planStart ?? earliestDay(saved.workouts) ?? current.planStart,
     restEndsAt: state.restEndsAt,
     restDuration: state.restDuration,
+    customExercises: saved.customExercises ?? [],
   };
 }
 

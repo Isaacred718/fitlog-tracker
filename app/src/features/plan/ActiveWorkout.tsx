@@ -6,17 +6,19 @@ import {
   bestSet, completedSetCount, formatDuration, formatWeight, isValidPointer, lastPerformance, nextIncomplete,
   sortedHistory, summarizeSets, totalSetCount,
 } from '../../lib/workouts';
-import { exerciseOptions } from '../../data/exercises';
+import { allExercises } from '../../data/exercises';
 import { VideoGuideLink } from '../../components/VideoGuide';
 import {
   addExercise, addSet, completeSet, discardWorkout, removeExercise, removeSet, setFocus, uncompleteSet,
 } from '../../flux/actions';
 import { useStore } from '../../flux/hooks';
 import { uiStore, workoutsStore } from '../../flux/stores';
+import { exercisesStore } from '../../flux/stores';
 import type { Workout } from '../../types/domain';
 
 export function ActiveWorkout({ workout, dayKey, onFinish }: { workout: Workout; dayKey: string; onFinish: () => void }) {
   const workouts = useStore(workoutsStore, (store) => store.getWorkouts());
+  const customExercises = useStore(exercisesStore, (store) => store.getExercises());
   const focus = useStore(uiStore, (store) => store.getFocus());
   const now = useNow();
   const pointer = isValidPointer(workout, focus) ? focus : nextIncomplete(workout);
@@ -45,12 +47,12 @@ export function ActiveWorkout({ workout, dayKey, onFinish }: { workout: Workout;
       }
     }
     // New users get sensible suggestions instead of an empty row.
-    for (const option of exerciseOptions) {
+    for (const option of allExercises(customExercises)) {
       if (picks.length >= 3) break;
       if (!inWorkout.has(option.id) && !seen.has(option.id)) { seen.add(option.id); picks.push(option); }
     }
     return picks.slice(0, 3);
-  }, [workouts, workout.exercises]);
+  }, [workouts, workout.exercises, customExercises]);
 
   return (
     <div className="workout">
